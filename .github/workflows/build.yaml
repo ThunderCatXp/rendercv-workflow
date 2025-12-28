@@ -1,0 +1,49 @@
+name: Build and Release CV
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install rendercv[full]
+        run: uv tool install "rendercv[full]"
+
+      - name: Render all CVs
+        run: for file in *.yaml; do if [ -f "$file" ]; then rendercv render "$file"; fi; done
+
+      - name: List generated files
+        run: find . -name "*.pdf" -type f
+
+      - name: Zip CV files
+        run: zip cv-files.zip rendercv_output/*.pdf
+
+      - name: Upload generated CV as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-cv
+          path: rendercv_output/*.pdf
+          if-no-files-found: error
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: release-${{ github.run_number }}
+          name: Release ${{ github.run_number }}
+          files: cv-files.zip
+          generate_release_notes: true
