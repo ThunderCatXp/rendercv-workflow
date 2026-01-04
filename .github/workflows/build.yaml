@@ -25,7 +25,12 @@ jobs:
         run: uv tool install "rendercv[full]"
 
       - name: Render all CVs
-        run: for file in *.yaml; do if [ -f "$file" ]; then rendercv render "$file"; fi; done
+        run: |
+          for file in *.yaml; do
+            if [ -f "$file" ]; then
+              rendercv render "$file" --pdf-path "rendercv_output/${file%.yaml}.pdf"
+            fi
+          done
 
       - name: List generated files
         run: find . -name "*.pdf" -type f
